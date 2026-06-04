@@ -105,8 +105,8 @@ if (-not $results) {
     return
 }
 
-# Aggregate by day
-$daily = $results |
+# Aggregate by day + workspace (for breakdown)
+$workspaceBreakdown = $results |
     Group-Object Date, Workspace |
     Sort-Object Name |
     ForEach-Object {
@@ -114,7 +114,20 @@ $daily = $results |
 
         [PSCustomObject]@{
             Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
-			Workspace    = $_.Group[0].Workspace
+            Workspace    = $_.Group[0].Workspace
+            Credits      = [math]::Round($total, 2)
+        }
+    }
+
+# Aggregate by day only (for budget comparison)
+$daily = $results |
+    Group-Object Date |
+    Sort-Object Name |
+    ForEach-Object {
+        $total = ($_.Group | Measure-Object Credits -Sum).Sum
+
+        [PSCustomObject]@{
+            Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
             TotalCredits = [math]::Round($total, 2)
             Budget       = $DailyBudget
             Delta        = [math]::Round($total - $DailyBudget, 2)
@@ -128,6 +141,9 @@ $totalCredits = ($results | Measure-Object Credits -Sum).Sum
 # Pacing Summary
 $expectedSpend = [math]::Round($elapsedWorkingDays * $DailyBudget, 2)
 $variance = [math]::Round($totalCredits - $expectedSpend, 2)
+
+Write-Host "`n=== Workspace Breakdown ===" -ForegroundColor Green
+$workspaceBreakdown | Format-Table -AutoSize
 
 Write-Host "`n=== Daily Usage ===" -ForegroundColor Green
 $daily | Format-Table -AutoSize

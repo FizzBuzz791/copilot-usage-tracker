@@ -75,21 +75,34 @@ If none of the above work;
 ```text
 Scanning Copilot chat sessions...
 
+=== Workspace Breakdown ===
+
+Date         Workspace                        Credits
+----         ---------                        -------
+02 June 2026 cc4651cff7298bc8bd4df9a4dfc9f943   12.70
+03 June 2026 a1a5dbf64a8f4dc4c2ca69c6505ca2c3  115.60
+04 June 2026 73dbbc0b56beeb1f9f5e96c3f9444a0a   11.80
+04 June 2026 a1a5dbf64a8f4dc4c2ca69c6505ca2c3   91.20
+04 June 2026 ac48a5d60f530bcdf09eda5fcd3d5a26   54.90
+
+
 === Daily Usage ===
 
-Date         Workspace                        TotalCredits Budget   Delta Status
-----         ---------                        ------------ ------   ----- ------
-02 June 2026 fad73f8cc0e0f838fa2a6ff675f9df4a        12.70 142.86 -130.16 OK
+Date         TotalCredits Budget   Delta Status
+----         ------------ ------   ----- ------
+02 June 2026        12.70 142.86 -130.16 OK
+03 June 2026       115.60 142.86  -27.26 OK
+04 June 2026       157.90 142.86   15.04 Over
 
 
 === Summary ===
-Total Credits Used      : 12.70
+Total Credits Used      : 286.20
 Working days this month : 21
-Elapsed working days    : 1
+Elapsed working days    : 3
 Daily budget            : 142.86
-Expected spend          : 142.86
-Actual spend            : 12.70
-Variance                : -130.16
+Expected spend          : 428.58
+Actual spend            : 286.20
+Variance                : -142.38
 
 Exported to: C:\Users\<user>\AppData\Roaming\Code\User\workspaceStorage\copilot-usage-summary.csv
 ```
