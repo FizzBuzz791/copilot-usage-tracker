@@ -91,7 +91,7 @@ foreach ($dir in $chatSessionDirs) {
 						Date      = $date.Date
 						DateTime  = $date
 						Credits   = $credits
-						Workspace = $ws.Name
+						Workspace = (Split-Path $dir.FullName -Parent | Split-Path -Leaf)
 						File      = $file.FullName
 					}
 				}
