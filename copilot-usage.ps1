@@ -31,19 +31,19 @@ $endOfMonth = $startOfMonth.AddMonths(1).AddDays(-1)
 $workingDays = 0
 
 for ($d = $startOfMonth; $d -le $endOfMonth; $d = $d.AddDays(1)) {
-	if ($d.DayOfWeek -notin @("Saturday", "Sunday")) {
-		$workingDays++
-	}
+    if ($d.DayOfWeek -notin @("Saturday", "Sunday")) {
+        $workingDays++
+    }
 }
 
 $publicHolidays = @(
-	(Get-Date "2026-06-01").Date # WA Day
+    (Get-Date "2026-06-01").Date # WA Day
 )
 
 foreach ($ph in $publicHolidays) {
-	if ($ph.Month -eq $today.Month -and $ph.Year -eq $today.Year) {
-		$workingDays--
-	}
+    if ($ph.Month -eq $today.Month -and $ph.Year -eq $today.Year) {
+        $workingDays--
+    }
 }
 
 $DailyBudget = [math]::Round($MonthlyBudget / $workingDays, 2)
@@ -52,16 +52,16 @@ $DailyBudget = [math]::Round($MonthlyBudget / $workingDays, 2)
 $elapsedWorkingDays = 0
 
 for ($d = $startOfMonth.Date; $d -le (Get-Date).Date; $d = $d.AddDays(1)) {
-	$isWeekend = $d.DayOfWeek -in @("Saturday", "Sunday")
-	$isHoliday = $publicHolidays -contains $d
-	if (-not $isWeekend -and -not $isHoliday) {
-		$elapsedWorkingDays++
-	}
+    $isWeekend = $d.DayOfWeek -in @("Saturday", "Sunday")
+    $isHoliday = $publicHolidays -contains $d
+    if (-not $isWeekend -and -not $isHoliday) {
+        $elapsedWorkingDays++
+    }
 }
 
 Write-Host "Scanning Copilot chat sessions..." -ForegroundColor Cyan
 
-$results = @()
+$results = New-Object System.Collections.Generic.List[PSCustomObject]
 
 # Find all chatSessions folders
 $workspaceDirs = Get-ChildItem -Path $BasePath -Directory -ErrorAction SilentlyContinue
@@ -77,28 +77,28 @@ foreach ($dir in $chatSessionDirs) {
     $files = Get-ChildItem -Path $dir.FullName -Filter *.jsonl -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-30) }
 
     foreach ($file in $files) {
-		Select-String -Path $file.FullName -Pattern '"details"' | ForEach-Object {
-			$line = $_.Line
+        Select-String -Path $file.FullName -Pattern '"details"' | ForEach-Object {
+            $line = $_.Line
 
-			if ($line -match '([0-9]+(\.[0-9]+)?)\s+credits') {
+            if ($line -match '([0-9]+(\.[0-9]+)?)\s+credits') {
                 $creditMatch = $matches
                 $credits = [double]$creditMatch[1]
 
                 if ($line -match '"timestamp":\s*([0-9]+)') {
                     $timestampMatch = $matches
                     $timestamp = [int64]$timestampMatch[1]
-					$date = [DateTimeOffset]::FromUnixTimeMilliseconds($timestamp).LocalDateTime
+                    $date = [DateTimeOffset]::FromUnixTimeMilliseconds($timestamp).LocalDateTime
 
-					$results += [PSCustomObject]@{
-						Date      = $date.Date
-						DateTime  = $date
-						Credits   = $credits
-						Workspace = (Split-Path $dir.FullName -Parent | Split-Path -Leaf)
-						File      = $file.FullName
-					}
-				}
-			}
-		}
+                    $results.Add([PSCustomObject]@{
+                            Date      = $date.Date
+                            DateTime  = $date
+                            Credits   = $credits
+                            Workspace = (Split-Path $dir.FullName -Parent | Split-Path -Leaf)
+                            File      = $file.FullName
+                        })
+                }
+            }
+        }
     }
 }
 
@@ -109,33 +109,33 @@ if (-not $results) {
 
 # Aggregate by day + workspace (for breakdown)
 $workspaceBreakdown = $results |
-    Group-Object Date, Workspace |
-    Sort-Object Name |
-    ForEach-Object {
-        $total = ($_.Group | Measure-Object Credits -Sum).Sum
+Group-Object Date, Workspace |
+Sort-Object Name |
+ForEach-Object {
+    $total = ($_.Group | Measure-Object Credits -Sum).Sum
 
-        [PSCustomObject]@{
-            Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
-            Workspace    = $_.Group[0].Workspace
-            Credits      = [math]::Round($total, 2)
-        }
+    [PSCustomObject]@{
+        Date      = $_.Group[0].Date.ToString("dd MMM yyyy")
+        Workspace = $_.Group[0].Workspace
+        Credits   = [math]::Round($total, 2)
     }
+}
 
 # Aggregate by day only (for budget comparison)
 $daily = $results |
-    Group-Object Date |
-    Sort-Object Name |
-    ForEach-Object {
-        $total = ($_.Group | Measure-Object Credits -Sum).Sum
+Group-Object Date |
+Sort-Object Name |
+ForEach-Object {
+    $total = ($_.Group | Measure-Object Credits -Sum).Sum
 
-        [PSCustomObject]@{
-            Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
-            TotalCredits = [math]::Round($total, 2)
-            Budget       = $DailyBudget
-            Delta        = [math]::Round($total - $DailyBudget, 2)
-            Status       = if ($total -gt $DailyBudget) { "Over" } else { "OK" }
-        }
+    [PSCustomObject]@{
+        Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
+        TotalCredits = [math]::Round($total, 2)
+        Budget       = $DailyBudget
+        Delta        = [math]::Round($total - $DailyBudget, 2)
+        Status       = if ($total -gt $DailyBudget) { "Over" } else { "OK" }
     }
+}
 
 # Overall total
 $totalCredits = ($results | Measure-Object Credits -Sum).Sum
