@@ -53,7 +53,7 @@ $elapsedWorkingDays = 0
 
 for ($d = $startOfMonth.Date; $d -le (Get-Date).Date; $d = $d.AddDays(1)) {
     $isWeekend = $d.DayOfWeek -in @("Saturday", "Sunday")
-    $isHoliday = $publicHolidays -contains $d
+    $isHoliday = $publicHolidays | Where-Object { $_ -eq $d }
     if (-not $isWeekend -and -not $isHoliday) {
         $elapsedWorkingDays++
     }
