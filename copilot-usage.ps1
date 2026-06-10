@@ -81,10 +81,12 @@ foreach ($dir in $chatSessionDirs) {
 			$line = $_.Line
 
 			if ($line -match '([0-9]+(\.[0-9]+)?)\s+credits') {
-				$credits = [double]$matches[1]
+                $creditMatch = $matches
+                $credits = [double]$creditMatch[1]
 
-				if ($line -match '"timestamp":\s*([0-9]+)') {
-					$timestamp = [int64]$matches[1]
+                if ($line -match '"timestamp":\s*([0-9]+)') {
+                    $timestampMatch = $matches
+                    $timestamp = [int64]$timestampMatch[1]
 					$date = [DateTimeOffset]::FromUnixTimeMilliseconds($timestamp).LocalDateTime
 
 					$results += [PSCustomObject]@{
