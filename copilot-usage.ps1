@@ -110,12 +110,12 @@ if (-not $results) {
 # Aggregate by day + workspace (for breakdown)
 $workspaceBreakdown = $results |
 Group-Object Date, Workspace |
-Sort-Object Name |
+Sort-Object { $_.Group[0].Date } |
 ForEach-Object {
     $total = ($_.Group | Measure-Object Credits -Sum).Sum
 
     [PSCustomObject]@{
-        Date      = $_.Group[0].Date.ToString("dd MMM yyyy")
+        Date      = $_.Group[0].Date
         Workspace = $_.Group[0].Workspace
         Credits   = [math]::Round($total, 2)
     }
@@ -124,16 +124,16 @@ ForEach-Object {
 # Aggregate by day only (for budget comparison)
 $daily = $results |
 Group-Object Date |
-Sort-Object Name |
+Sort-Object { $_.Group[0].Date } |
 ForEach-Object {
     $total = ($_.Group | Measure-Object Credits -Sum).Sum
 
     [PSCustomObject]@{
-        Date         = $_.Group[0].Date.ToString("dd MMM yyyy")
+        Date         = $_.Group[0].Date
         TotalCredits = [math]::Round($total, 2)
         Budget       = $DailyBudget
         Delta        = [math]::Round($total - $DailyBudget, 2)
-        Status       = if ($total -gt $DailyBudget) { "Over" } else { "OK" }
+        Status       = if ($total -gt $DailyBudget) { "Over ❌" } else { "OK   ✅" }
     }
 }
 
@@ -145,15 +145,25 @@ $expectedSpend = [math]::Round($elapsedWorkingDays * $DailyBudget, 2)
 $variance = [math]::Round($totalCredits - $expectedSpend, 2)
 
 Write-Host "`n=== Workspace Breakdown ===" -ForegroundColor Green
-$workspaceBreakdown | Format-Table -AutoSize
+$workspaceBreakdown |
+Select-Object @{
+    Name       = "Date"
+    Expression = { $_.Date.ToString("dd MMM yyyy") }
+}, Workspace, Credits |
+Format-Table -AutoSize
 
 Write-Host "`n=== Daily Usage ===" -ForegroundColor Green
-$daily | Format-Table -AutoSize
+$daily | 
+Select-Object @{
+    Name       = "Date"
+    Expression = { $_.Date.ToString("dd MMM yyyy") }
+}, TotalCredits, Budget, Delta, Status |
+Format-Table -AutoSize
 
 Write-Host "`n=== Summary ===" -ForegroundColor Green
 Write-Host ("Total Credits Used      : {0:N2}" -f $totalCredits)
-Write-Host "Working days this month : $workingDays"
-Write-Host "Elapsed working days    : $elapsedWorkingDays"
+Write-Host ("Working days this month : $workingDays")
+Write-Host ("Elapsed working days    : $elapsedWorkingDays")
 Write-Host ("Daily budget            : {0:N2}" -f $DailyBudget)
 Write-Host ("Expected spend          : {0:N2}" -f $expectedSpend)
 Write-Host ("Actual spend            : {0:N2}" -f $totalCredits)
@@ -161,6 +171,11 @@ Write-Host ("Variance                : {0:N2}" -f $variance) -ForegroundColor ($
 
 # Optional: CSV export
 $exportPath = Join-Path $BasePath "copilot-usage-summary.csv"
-$daily | Export-Csv -Path $exportPath -NoTypeInformation
+$daily |
+Select-Object @{
+    Name       = "Date"
+    Expression = { $_.Date.ToString("yyyy-MM-dd") }
+}, TotalCredits, Budget, Delta, Status |
+Export-Csv -Path $exportPath -NoTypeInformation
 
 Write-Host "`nExported to: $exportPath" -ForegroundColor Yellow
